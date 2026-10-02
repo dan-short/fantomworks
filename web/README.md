@@ -95,7 +95,7 @@ proxy.ts          Session refresh, auth gate and host rewrites
 
 The schema lives in `../migrations`, numbered from `0001_initial_schema.sql` to `0015_submission_favorites.sql`. Apply the files to the Supabase project in order. Row level security gives any signed-in user full access to submissions and their detail stages, and there is no role table. Saved leads are the exception: each account reads and changes only its own rows.
 
-Photos go in the private `submission-photos` storage bucket. The app creates signed URLs on the server with a one-hour lifetime. Older leads may still point to files under the legacy uploads URL, which `next.config.ts` allows as a remote image host together with the Supabase storage host.
+Photos go in the private `submission-photos` storage bucket. The app creates signed URLs on the server with a one-hour lifetime. Older leads may still point to files under the legacy uploads URL, which `next.config.ts` allows as a remote image host together with the Supabase storage host. Most of those files are gone from the legacy host (checked 2026-10-02). `lib/legacy-photos.json` lists the 2,370 image files that were still there, and `resolvePhotoUrl` in `lib/images.ts` gives no URL for any other legacy file name. `leadPhotos` then drops those entries, so the lead card, the mobile sheet, the photo viewer and the photo editor neither show nor count them. Saving the photo editor writes the shorter list back to the lead.
 
 ## Deploy
 

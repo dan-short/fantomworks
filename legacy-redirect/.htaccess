@@ -6,7 +6,10 @@
 
   # Legacy customer photos are still referenced by the new app
   # (web/next.config.ts -> remotePatterns projects.fantomworks.com/uploads/**).
-  RewriteRule ^uploads/ - [L]
+  # Image files only: the legacy form saved any upload, including .php and .phtml,
+  # and everything else under uploads/ (the directory listing too) gets a 403.
+  RewriteRule ^uploads/[^/]+\.(jpe?g|png|gif|webp|heic|bmp)$ - [NC,L]
+  RewriteRule ^uploads/ - [F,L]
 
   # Crawlers must be able to read robots.txt to discover the 301s below.
   RewriteRule ^robots\.txt$ - [L]

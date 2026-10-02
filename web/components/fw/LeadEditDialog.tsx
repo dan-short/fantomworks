@@ -16,7 +16,7 @@ import {
 } from './form-fields'
 import { VEHICLES, MAKES } from '@/lib/vehicles'
 import { formatPhone, phoneOk, zipOk, numOk, parseNum, yearOk, parseTaskList } from '@/lib/form-utils'
-import { PHOTO_BUCKET, resolvePhotoUrl } from '@/lib/images'
+import { PHOTO_BUCKET, leadPhotos } from '@/lib/images'
 import { uploadPhoto } from '@/lib/photo-upload'
 import { updateLead, setStages, setPhotos, setNotes, type StageInput } from '@/app/actions/submissions'
 import { noteDateLabel, parseNotes, serializeNotes } from '@/lib/notes'
@@ -89,9 +89,7 @@ export function LeadEditDialog({
     return sum ? String(sum) : ''
   })
 
-  const [photos, setPhotoState] = React.useState<PhotoItem[]>(() =>
-    (lead.images ?? []).map((v, i) => ({ value: v, url: lead.image_urls?.[i] || resolvePhotoUrl(v) })),
-  )
+  const [photos, setPhotoState] = React.useState<PhotoItem[]>(() => leadPhotos(lead))
   const fileRef = React.useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = React.useState(false)
 

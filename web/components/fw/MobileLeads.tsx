@@ -21,7 +21,7 @@ import type { Submission, DetailStage, SentEmail } from '@/lib/types'
 import type { EditSection } from './LeadEditDialog'
 import { SentEmailList } from './SentEmails'
 import { NoteBody } from './NoteBody'
-import { resolvePhotoUrl } from '@/lib/images'
+import { leadPhotos } from '@/lib/images'
 import { printSubmission } from '@/lib/print-submission'
 import { LEAD_MENU, SHOP_RATE, lastContact, type LeadActionKey } from './LeadCard'
 import { AgeSpine, Badge, ContactCue, FwButton, SaveToggle, StatusBadge, ageBucket, fmtDate, relAge } from './primitives'
@@ -287,7 +287,7 @@ export function MobileLeadSheet({
   const vehicle = [lead.year, lead.make, lead.model].filter(Boolean).join(' ')
   const loc = [lead.city, lead.state_country].filter(Boolean).join(', ')
   const last = lastContact(lead)
-  const photos = lead.images ?? []
+  const photos = leadPhotos(lead)
   const totalHours = stages.reduce((s, x) => s + (x.hours || 0), 0)
   const totalParts = stages.reduce((s, x) => s + (x.parts_cost || 0), 0)
   const estTotal = totalParts + totalHours * SHOP_RATE
@@ -477,7 +477,7 @@ export function MobileLeadSheet({
             {photos.length > 0 ? (
               <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
                 {photos.map((p, i) => {
-                  const src = lead.image_urls?.[i] || resolvePhotoUrl(p)
+                  const src = p.url
                   return (
                     <button
                       key={i}
@@ -501,7 +501,7 @@ export function MobileLeadSheet({
                       }}
                     >
                       {src ? (
-                        <Image src={src} alt={p} fill sizes="92px" unoptimized={/^(blob:|data:)/.test(src)} style={{ objectFit: 'cover' }} />
+                        <Image src={src} alt={p.value} fill sizes="92px" unoptimized={/^(blob:|data:)/.test(src)} style={{ objectFit: 'cover' }} />
                       ) : (
                         <Camera size={16} />
                       )}
