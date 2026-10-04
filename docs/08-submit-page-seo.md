@@ -85,8 +85,11 @@ Only the legacy host can do that, and it is not in this repo — it is Apache on
 
 - 301s the form, `completeform.php`, `projdesc.php` and everything else to
   `https://submit.fantomworks.com/`
-- **keeps `/uploads/**` serving** — `web/next.config.ts` still image-loads legacy photos
+- **keeps `/uploads/**` serving**: `web/next.config.ts` still image-loads legacy photos
   from that host, so a blanket redirect would break historical call-log images
+  (amended 2026-10-02: it now serves image extensions only and returns `403` for every other
+  path under `/uploads/`, including the directory itself, because the folder holds uploaded
+  `.php` and `.phtml` files; see `docs/02-security-and-open-questions.md` item 5)
 - keeps `robots.txt` readable, so crawlers can actually see the 301s
 
 The 301 is what transfers the legacy page's ranking history to the new URL. A `noindex`
@@ -99,6 +102,21 @@ it shares the docroot, or drop the same file in its own.
 
 1. Verify: `curl -I https://projects.fantomworks.com/` -> `301` to `https://submit.fantomworks.com/`,
    and `curl -I https://projects.fantomworks.com/uploads/` -> still `200`.
+
+   **Corrected 2026-10-02: the `/uploads/` check above proves nothing.** It requests the
+   directory listing, which returned `200` on 2026-10-02 while 9,091 of the 11,289 legacy image
+   values in `web/lib/real-data.json` had no file in the folder. A missing file returns `302` to
+   `http://www.fantomworks.com`. Under the amended rules the directory returns `403`. Check a
+   file that exists and a path that must be refused:
+
+   ```bash
+   curl -sI https://projects.fantomworks.com/uploads/12839_1.jpeg   # 200, content-type image/jpeg
+   curl -sI https://projects.fantomworks.com/uploads/               # 403
+   curl -sI https://projects.fantomworks.com/completeform.php       # 301 to https://submit.fantomworks.com/
+   ```
+
+   Do not request any `.php` or `.phtml` file under `/uploads/` to test the `403`. If the rules
+   are not in force, the request runs the script.
 2. Google Search Console: add `submit.fantomworks.com` as a property, submit
    `https://submit.fantomworks.com/sitemap.xml`, and Inspect -> Request Indexing on the root.
 3. On the `projects.fantomworks.com` property, use **Change of Address** if it is a registered
@@ -110,5 +128,10 @@ it shares the docroot, or drop the same file in its own.
 ## 5. Unrelated finding, worth a look
 
 `https://projects.fantomworks.com/uploads/` returns `200` with a browsable directory
-listing of customer-submitted photos. That is a privacy exposure independent of SEO —
+listing of customer-submitted photos. That is a privacy exposure independent of SEO, and
 it also means the photos are crawlable. Add `Options -Indexes` for that path.
+
+Still open on 2026-10-02: the listing returned `200` with 2,414 files (5.15 GB). The
+amended `legacy-redirect/.htaccess` closes it with a `403` on every non-image path under
+`/uploads/`, so `Options -Indexes` is no longer needed. The same check found uploaded scripts in
+the folder, recorded in `docs/02-security-and-open-questions.md` item 5.

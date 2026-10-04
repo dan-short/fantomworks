@@ -28,7 +28,7 @@ import type { EditSection } from './LeadEditDialog'
 import { SentEmailList } from './SentEmails'
 import { NoteBody } from './NoteBody'
 import { highlightParts } from '@/lib/search'
-import { resolvePhotoUrl } from '@/lib/images'
+import { leadPhotos } from '@/lib/images'
 import { printSubmission } from '@/lib/print-submission'
 import {
   AgeSpine,
@@ -556,7 +556,7 @@ export function LeadCard({
     [lead.city, lead.state_country].filter(Boolean).join(', ') +
     (lead.distance_miles != null ? ` · ${lead.distance_miles} mi` : '')
 
-  const photos = lead.images ?? []
+  const photos = leadPhotos(lead)
   const totalHours = stages.reduce((s, x) => s + (x.hours || 0), 0)
   const totalParts = stages.reduce((s, x) => s + (x.parts_cost || 0), 0)
   const estTotal = totalParts + totalHours * SHOP_RATE
@@ -747,7 +747,7 @@ export function LeadCard({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 2 }}>
               {photos.length > 0 ? (
                 photos.slice(0, 4).map((p, i) => (
-                  <PhotoTile key={i} src={lead.image_urls?.[i] || resolvePhotoUrl(p)} name={p} onClick={() => onOpenPhotos(lead, i)} />
+                  <PhotoTile key={i} src={p.url} name={p.value} onClick={() => onOpenPhotos(lead, i)} />
                 ))
               ) : (
                 <div

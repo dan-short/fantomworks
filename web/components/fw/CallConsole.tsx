@@ -37,7 +37,7 @@ import {
   type SearchFields,
   type TextField,
 } from '@/lib/search'
-import { resolvePhotoUrl } from '@/lib/images'
+import { leadPhotos } from '@/lib/images'
 import { logCallAttempt, clearCallAttempt, setStatus, addNote, bump } from '@/app/actions/submissions'
 import { setFavorite } from '@/app/actions/favorites'
 import { signOut } from '@/app/login/actions'
@@ -1480,10 +1480,10 @@ export function CallConsole({
       >
         {photos &&
           (() => {
-            const list = photos.lead.images ?? []
+            const list = leadPhotos(photos.lead)
             const i = photos.idx
-            const name = list[i]
-            const url = photos.lead.image_urls?.[i] || (name ? resolvePhotoUrl(name) : null)
+            const name = list[i]?.value ?? ''
+            const url = list[i]?.url || null
             const go = (d: number) => setPhotos((p) => (p ? { ...p, idx: (p.idx + d + list.length) % list.length } : p))
             return (
               <div>
