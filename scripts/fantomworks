@@ -35,7 +35,7 @@ cmd_help() {
 
 cmd_shell() {
   cat <<'EOF'
-fantomworks() { "$HOME/Projects/fantomworks/scripts/fantomworks" "$@"; }
+fantomworks() { "$HOME/Developer/dan-short/fantomworks/scripts/fantomworks" "$@"; }
 
 _fantomworks_complete() {
   local -a subcmds

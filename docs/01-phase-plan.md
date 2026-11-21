@@ -8,7 +8,7 @@ Legend: ☐ todo · ◐ in progress · ☑ done
 ---
 
 ## Phase 0 — Project setup & audit  ◐
-- ☑ New repo (`~/Projects/fantomworks`, git initialized)
+- ☑ New repo (`~/Developer/dan-short/fantomworks`, git initialized)
 - ☑ Reverse-engineer schema/workflow from legacy PHP (`docs/00-current-state-audit.md`)
 - ☑ Get real DB credentials out of git; redact legacy files (`docs/02-security-and-open-questions.md`)
 - ☐ **Get a real DB export from GoDaddy phpMyAdmin** (structure first, then data) — see checklist in doc 02
