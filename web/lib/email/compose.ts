@@ -5,7 +5,7 @@ export type EmailParts = {
   footer: string
 }
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -37,14 +37,19 @@ export function composeText(parts: EmailParts): string {
   return [...header, ...body, ...footer].join('\n\n')
 }
 
+export function paragraphHtml(p: string): string {
+  return `<p style="margin:0 0 16px">${escapeHtml(p).replace(/\n/g, '<br />')}</p>`
+}
+
+export function wrapEmailHtml(inner: string): string {
+  return `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:560px;margin:0 auto;padding:8px 4px">
+${inner}
+</div>`
+}
+
 export function composeHtml(parts: EmailParts): string {
   const { header, body, footer } = composeSections(parts)
-  const para = (p: string) =>
-    `<p style="margin:0 0 16px">${escapeHtml(p).replace(/\n/g, '<br />')}</p>`
-  const blocks = [...header.map(para), ...body.map(para), ...footer.map(para)].join('\n')
-  return `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:560px;margin:0 auto;padding:8px 4px">
-${blocks}
-</div>`
+  return wrapEmailHtml([...header, ...body, ...footer].map(paragraphHtml).join('\n'))
 }
 
 export function isSendable(parts: EmailParts): boolean {

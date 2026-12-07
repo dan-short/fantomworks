@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { getTemplates } from '@/lib/email/template-store'
+import { getConfirmationTemplate, getTemplates } from '@/lib/email/template-store'
+import { mailFrom, siteUrl, staffMailFrom } from '@/lib/email/config'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { TemplateManager } from '@/components/fw/TemplateManager'
 
@@ -8,6 +9,14 @@ export const metadata: Metadata = {
 }
 
 export default async function TemplatesPage() {
-  const templates = await getTemplates()
-  return <TemplateManager templates={templates} devMode={!isSupabaseConfigured} />
+  const [templates, confirmation] = await Promise.all([getTemplates(), getConfirmationTemplate()])
+  return (
+    <TemplateManager
+      templates={templates}
+      confirmation={confirmation}
+      senders={{ staff: staffMailFrom, confirmation: mailFrom }}
+      sampleConfirmUrl={`${siteUrl}/confirm/example-link`}
+      devMode={!isSupabaseConfigured}
+    />
+  )
 }

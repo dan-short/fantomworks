@@ -2,6 +2,8 @@ import 'server-only'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { createClient } from '@/lib/supabase/server'
 import { isStatus } from '@/lib/types'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { CONFIRMATION_SLUG, DEFAULT_CONFIRMATION } from './confirmation-content'
 import { DEFAULT_TEMPLATES, TEMPLATE_GROUPS, type EmailTemplate, type TemplateGroup } from './templates'
 
 type Row = {
@@ -59,6 +61,7 @@ export async function getTemplates(): Promise<EmailTemplate[]> {
     .from('email_templates')
     .select(COLS)
     .is('archived_at', null)
+    .neq('slug', CONFIRMATION_SLUG)
     .order('sort_order')
 
   if (error) {
@@ -72,4 +75,27 @@ export async function getTemplates(): Promise<EmailTemplate[]> {
     .insert(DEFAULT_TEMPLATES.map((t, i) => toRow(t, i)))
   if (seedError) console.error('[templates] seed failed', seedError.message)
   return DEFAULT_TEMPLATES
+}
+
+export async function getConfirmationTemplate(client?: SupabaseClient): Promise<EmailTemplate> {
+  if (!isSupabaseConfigured) return DEFAULT_CONFIRMATION
+
+  const supabase = client ?? (await createClient())
+  const { data, error } = await supabase
+    .from('email_templates')
+    .select(COLS)
+    .eq('slug', CONFIRMATION_SLUG)
+    .is('archived_at', null)
+    .maybeSingle()
+
+  if (error) {
+    console.error('[templates] confirmation read failed, using default', error.message)
+    return DEFAULT_CONFIRMATION
+  }
+  if (!data) return DEFAULT_CONFIRMATION
+  return {
+    ...toTemplate(data as Row),
+    label: DEFAULT_CONFIRMATION.label,
+    blurb: DEFAULT_CONFIRMATION.blurb,
+  }
 }

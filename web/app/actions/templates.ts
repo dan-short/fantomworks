@@ -6,6 +6,9 @@ import { createClient } from '@/lib/supabase/server'
 import { isStatus } from '@/lib/types'
 import { DEFAULT_TEMPLATES, TEMPLATE_GROUPS, type EmailTemplate, type TemplateGroup } from '@/lib/email/templates'
 import { toRow } from '@/lib/email/template-store'
+import { DEFAULT_CONFIRMATION } from '@/lib/email/confirmation-content'
+
+const SHIPPED = [...DEFAULT_TEMPLATES, DEFAULT_CONFIRMATION]
 
 export type TemplateResult = { ok: true } | { ok: false; error: string }
 
@@ -73,13 +76,13 @@ export async function archiveTemplate(slug: string): Promise<TemplateResult> {
 }
 
 export async function resetTemplate(slug: string): Promise<TemplateResult> {
-  const original = DEFAULT_TEMPLATES.find((t) => t.id === slug)
+  const original = SHIPPED.find((t) => t.id === slug)
   if (!original) return { ok: false, error: 'That template has no shipped default to restore.' }
 
   const supabase = await client()
   if (!supabase) return { ok: false, error: 'Templates are read-only until Supabase is configured.' }
 
-  const sortOrder = DEFAULT_TEMPLATES.indexOf(original)
+  const sortOrder = SHIPPED.indexOf(original)
   const { error } = await supabase
     .from('email_templates')
     .upsert(

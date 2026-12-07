@@ -438,6 +438,23 @@ body {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
 }
 
+.fw .fw-tpl-preview {
+  grid-column: 2;
+}
+
+@media (min-width: 1281px) {
+  .fw .fw-tpl-grid {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.15fr) minmax(0, 1.15fr);
+  }
+  .fw .fw-tpl-preview {
+    grid-column: 3;
+    position: sticky;
+    top: 72px;
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+  }
+}
+
 .fw .fw-mail-preview {
   position: sticky;
   top: 122px;
@@ -460,6 +477,13 @@ body {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     padding: 14px 14px 40px;
+  }
+  .fw .fw-tpl-preview {
+    grid-column: auto;
+  }
+  .fw .fw-tpl-grid[data-pane='write'] .fw-mail-pane-preview,
+  .fw .fw-tpl-grid[data-pane='preview'] .fw-mail-pane-write {
+    display: none !important;
   }
   .fw .fw-mail-preview {
     position: static;
