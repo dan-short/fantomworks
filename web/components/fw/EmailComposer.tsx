@@ -18,7 +18,8 @@ import {
 import type { DetailStage, Submission } from '@/lib/types'
 import { STATUS_VIEWS } from '@/lib/types'
 import { resolvePhotoUrl } from '@/lib/images'
-import { TEMPLATE_GROUPS, TOKENS, applyTemplate, tokensFor, type EmailTemplate } from '@/lib/email/templates'
+import { TEMPLATE_GROUPS, applyTemplate, type EmailTemplate } from '@/lib/email/templates'
+import { tokensFor, type EmailVariable } from '@/lib/email/variables'
 import { composeSections, isSendable, type EmailParts } from '@/lib/email/compose'
 import { fillEstimate } from '@/lib/email/estimate'
 import type { SentEmail } from '@/lib/email/history'
@@ -475,6 +476,7 @@ export function EmailComposer({
   lead,
   stages,
   templates,
+  variables,
   history,
   fromLabel,
   devMode,
@@ -482,12 +484,13 @@ export function EmailComposer({
   lead: Submission
   stages: DetailStage[]
   templates: EmailTemplate[]
+  variables: EmailVariable[]
   history: SentEmail[]
   fromLabel: string
   devMode: boolean
 }) {
   const router = useRouter()
-  const tokens = React.useMemo(() => tokensFor(lead), [lead])
+  const tokens = React.useMemo(() => tokensFor(variables, lead), [variables, lead])
 
   const first = templates[0]
   const [templateId, setTemplateId] = React.useState(first?.id ?? '')
@@ -860,7 +863,7 @@ export function EmailComposer({
 
           <SectionCard title={`Insert into ${focused}`}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {TOKENS.map((t) => (
+              {variables.map((t) => (
                 <button
                   key={t.key}
                   type="button"

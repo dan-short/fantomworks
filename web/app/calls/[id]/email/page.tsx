@@ -4,6 +4,7 @@ import { getSubmission, getDetailStages } from '@/lib/data'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { isEmailConfigured, staffMailFrom } from '@/lib/email/config'
 import { getTemplates } from '@/lib/email/template-store'
+import { getVariables } from '@/lib/email/variable-store'
 import { getSentEmails } from '@/lib/email/history'
 import { EmailComposer } from '@/components/fw/EmailComposer'
 import { cardMetadata, OG_CARDS } from '@/lib/og-cards'
@@ -15,10 +16,11 @@ export default async function ComposeEmailPage({ params }: { params: Promise<{ i
   const leadId = Number(id)
   if (!Number.isFinite(leadId)) notFound()
 
-  const [lead, stages, templates, history] = await Promise.all([
+  const [lead, stages, templates, variables, history] = await Promise.all([
     getSubmission(leadId),
     getDetailStages(leadId),
     getTemplates(),
+    getVariables(),
     getSentEmails(leadId),
   ])
   if (!lead) notFound()
@@ -28,6 +30,7 @@ export default async function ComposeEmailPage({ params }: { params: Promise<{ i
       lead={lead}
       stages={stages}
       templates={templates}
+      variables={variables}
       history={history}
       fromLabel={staffMailFrom}
       devMode={!isSupabaseConfigured || !isEmailConfigured}

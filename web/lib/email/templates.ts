@@ -1,4 +1,3 @@
-import { shopPhone } from './config'
 import type { SubmissionStatus } from '@/lib/types'
 
 export type TemplateGroup = 'Move forward' | 'Gather info' | 'Slow down' | 'Decline'
@@ -15,25 +14,7 @@ export type EmailTemplate = {
   suggestedStatus: SubmissionStatus | null
 }
 
-export type TemplateTokens = {
-  first: string
-  last: string
-  name: string
-  vehicle: string
-  budget: string
-  phone: string
-  shop_phone: string
-}
-
-export const TOKENS: { key: keyof TemplateTokens; label: string }[] = [
-  { key: 'first', label: 'First name' },
-  { key: 'last', label: 'Last name' },
-  { key: 'name', label: 'Full name' },
-  { key: 'vehicle', label: 'Year make model' },
-  { key: 'budget', label: 'Budget' },
-  { key: 'phone', label: 'Their phone' },
-  { key: 'shop_phone', label: 'Shop phone' },
-]
+export type TemplateTokens = Record<string, string>
 
 const SIGNATURE = `Sincerely,\nDan Short\nFantomWorks\n{{shop_phone}}`
 
@@ -183,32 +164,9 @@ export const DEFAULT_TEMPLATES: EmailTemplate[] = [
 
 export const TEMPLATE_GROUPS: TemplateGroup[] = ['Move forward', 'Gather info', 'Slow down', 'Decline']
 
-export function tokensFor(lead: {
-  first_name: string | null
-  last_name: string | null
-  year: string | null
-  make: string | null
-  model: string | null
-  budget: number | null
-  phone: string | null
-}): TemplateTokens {
-  const first = (lead.first_name ?? '').trim()
-  const last = (lead.last_name ?? '').trim()
-  const vehicle = [lead.year, lead.make, lead.model].filter(Boolean).join(' ').trim()
-  return {
-    first: first || 'there',
-    last,
-    name: [first, last].filter(Boolean).join(' ') || 'there',
-    vehicle: vehicle || 'project',
-    budget: lead.budget != null ? `$${lead.budget.toLocaleString('en-US')}` : 'the budget you gave us',
-    phone: lead.phone ?? 'the number we have on file',
-    shop_phone: shopPhone,
-  }
-}
-
 export function fillTokens(text: string, tokens: TemplateTokens): string {
   return text.replace(/\{\{(\w+)\}\}/g, (whole, key: string) =>
-    key in tokens ? tokens[key as keyof TemplateTokens] : whole,
+    Object.prototype.hasOwnProperty.call(tokens, key) ? tokens[key] : whole,
   )
 }
 

@@ -1,6 +1,5 @@
 import { composeSections, escapeHtml, paragraphHtml, wrapEmailHtml, type EmailParts } from './compose'
 import { fillTokens, type EmailTemplate, type TemplateTokens } from './templates'
-import { shopPhone } from './config'
 
 export const CONFIRMATION_SLUG = 'submission-confirmation'
 
@@ -25,21 +24,6 @@ export const DEFAULT_CONFIRMATION: EmailTemplate = {
   ].join('\n\n'),
   footer: 'Sincerely,\nThe FantomWorks Team\n\nReplying to this email is fine — it reaches us directly.',
   suggestedStatus: null,
-}
-
-export const CONFIRMATION_TOKENS: (keyof TemplateTokens)[] = ['first', 'vehicle', 'shop_phone']
-
-export function confirmationTokens(firstName: string, vehicle: string): TemplateTokens {
-  const first = firstName.trim() || 'there'
-  return {
-    first,
-    last: '',
-    name: first,
-    vehicle: vehicle.trim() || 'project',
-    budget: 'the budget you gave us',
-    phone: 'the number we have on file',
-    shop_phone: shopPhone,
-  }
 }
 
 export function renderConfirmation(

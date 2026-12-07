@@ -8,16 +8,16 @@ import { STATUS_VIEWS } from '@/lib/types'
 import {
   DEFAULT_TEMPLATES,
   TEMPLATE_GROUPS,
-  TOKENS,
   applyTemplate,
-  tokensFor,
   type EmailTemplate,
   type TemplateGroup,
 } from '@/lib/email/templates'
 import { composeHtml } from '@/lib/email/compose'
-import { CONFIRMATION_SLUG, CONFIRMATION_TOKENS, renderConfirmation } from '@/lib/email/confirmation-content'
+import { CONFIRMATION_SLUG, renderConfirmation } from '@/lib/email/confirmation-content'
+import { SAMPLE_LEAD, tokensFor, type EmailVariable } from '@/lib/email/variables'
 import { saveTemplate, archiveTemplate, resetTemplate } from '@/app/actions/templates'
 import { FwButton, FwDialog, Spinner, Badge } from './primitives'
+import { VariablesManager } from './VariablesManager'
 
 const BLANK: EmailTemplate = {
   id: '',
@@ -37,16 +37,6 @@ const GROUP_TONE: Record<TemplateGroup, string> = {
   'Slow down': 'amber',
   Decline: 'stone',
 }
-
-const SAMPLE_TOKENS = tokensFor({
-  first_name: 'Jane',
-  last_name: 'Doe',
-  year: '1967',
-  make: 'Ford',
-  model: 'Mustang',
-  budget: 45000,
-  phone: '(555) 010-0199',
-})
 
 type Senders = { staff: string; confirmation: string }
 
@@ -152,12 +142,16 @@ function Labeled({ label, hint, children }: { label: string; hint?: string; chil
 export function TemplateManager({
   templates,
   confirmation,
+  variables,
+  initialView,
   senders,
   sampleConfirmUrl,
   devMode,
 }: {
   templates: EmailTemplate[]
   confirmation: EmailTemplate
+  variables: EmailVariable[]
+  initialView: 'templates' | 'variables'
   senders: Senders
   sampleConfirmUrl: string
   devMode: boolean
@@ -172,6 +166,8 @@ export function TemplateManager({
   const [saved, setSaved] = React.useState(false)
   const [confirmArchive, setConfirmArchive] = React.useState(false)
   const [pane, setPane] = React.useState<'list' | 'edit'>('list')
+  const [view, setView] = React.useState(initialView)
+  const sampleTokens = React.useMemo(() => tokensFor(variables, SAMPLE_LEAD), [variables])
 
   const [conf, setConf] = React.useState(confirmation)
 
@@ -195,14 +191,14 @@ export function TemplateManager({
 
   const preview = React.useMemo(() => {
     if (isConfirmation) {
-      const r = renderConfirmation(draft, SAMPLE_TOKENS, sampleConfirmUrl)
+      const r = renderConfirmation(draft, sampleTokens, sampleConfirmUrl)
       return { from: senders.confirmation, subject: r.subject, html: r.html }
     }
-    const parts = applyTemplate(draft, SAMPLE_TOKENS)
+    const parts = applyTemplate(draft, sampleTokens)
     return { from: senders.staff, subject: parts.subject, html: composeHtml(parts) }
-  }, [draft, isConfirmation, sampleConfirmUrl, senders])
+  }, [draft, isConfirmation, sampleConfirmUrl, senders, sampleTokens])
 
-  const tokenKeys = isConfirmation ? CONFIRMATION_TOKENS : TOKENS.map((t) => t.key)
+  const tokenKeys = variables.map((v) => v.key)
   const sortOrder = isConfirmation
     ? 0
     : creating
@@ -304,16 +300,21 @@ export function TemplateManager({
               Email Templates
             </span>
           </div>
-          <div className="fw-mail-tabs" style={{ display: 'flex', border: '1px solid rgba(255,255,255,.2)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flexShrink: 0 }}>
+          <div role="tablist" aria-label="Templates or variables" style={{ display: 'flex', border: '1px solid rgba(255,255,255,.2)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flexShrink: 0 }}>
             {(
               [
-                ['list', 'All'],
-                ['edit', 'Edit'],
+                ['templates', 'Templates'],
+                ['variables', 'Variables'],
               ] as const
             ).map(([k, lbl]) => (
               <button
                 key={k}
-                onClick={() => setPane(k)}
+                role="tab"
+                aria-selected={view === k}
+                onClick={() => {
+                  setView(k)
+                  window.history.replaceState(null, '', k === 'variables' ? '?view=variables' : window.location.pathname)
+                }}
                 style={{
                   border: 'none',
                   cursor: 'pointer',
@@ -323,243 +324,278 @@ export function TemplateManager({
                   fontWeight: 600,
                   letterSpacing: '.06em',
                   textTransform: 'uppercase',
-                  background: pane === k ? 'var(--accent)' : 'rgba(255,255,255,.06)',
-                  color: pane === k ? '#fff' : 'var(--steel-ink)',
+                  background: view === k ? 'var(--accent)' : 'rgba(255,255,255,.06)',
+                  color: view === k ? '#fff' : 'var(--steel-ink)',
                 }}
               >
                 {lbl}
               </button>
             ))}
           </div>
-          <FwButton variant="primary" icon={<Plus size={14} />} onClick={startNew} style={{ flexShrink: 0 }}>
-            New
-          </FwButton>
+          {view === 'templates' && (
+            <div className="fw-mail-tabs" style={{ display: 'flex', border: '1px solid rgba(255,255,255,.2)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flexShrink: 0 }}>
+              {(
+                [
+                  ['list', 'All'],
+                  ['edit', 'Edit'],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  onClick={() => setPane(k)}
+                  style={{
+                    border: 'none',
+                    cursor: 'pointer',
+                    padding: '7px 12px',
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    letterSpacing: '.06em',
+                    textTransform: 'uppercase',
+                    background: pane === k ? 'var(--accent)' : 'rgba(255,255,255,.06)',
+                    color: pane === k ? '#fff' : 'var(--steel-ink)',
+                  }}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          )}
+          {view === 'templates' && (
+            <FwButton variant="primary" icon={<Plus size={14} />} onClick={startNew} style={{ flexShrink: 0 }}>
+              New
+            </FwButton>
+          )}
         </div>
       </header>
 
-      <main className="fw-tpl-grid" data-pane={pane === 'list' ? 'write' : 'preview'} style={{ flex: 1 }}>
-        <div className="fw-mail-pane-write" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div>
-            <div className="fw-label" style={{ marginBottom: 7 }}>
-              Sent automatically
-            </div>
-            <TemplateButton t={conf} on={selected === CONFIRMATION_SLUG && !creating} onPick={pick} />
-          </div>
-          {TEMPLATE_GROUPS.map((g) => {
-            const inGroup = list.filter((t) => t.group === g)
-            if (!inGroup.length) return null
-            return (
-              <div key={g}>
-                <div className="fw-label" style={{ marginBottom: 7 }}>
-                  {g}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {inGroup.map((t) => (
-                    <TemplateButton key={t.id} t={t} on={t.id === selected && !creating} onPick={pick} />
-                  ))}
-                </div>
+      {view === 'variables' ? (
+        <VariablesManager variables={variables} templates={[conf, ...list]} devMode={devMode} />
+      ) : (
+        <main className="fw-tpl-grid" data-pane={pane === 'list' ? 'write' : 'preview'} style={{ flex: 1 }}>
+          <div className="fw-mail-pane-write" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div>
+              <div className="fw-label" style={{ marginBottom: 7 }}>
+                Sent automatically
               </div>
-            )
-          })}
-        </div>
+              <TemplateButton t={conf} on={selected === CONFIRMATION_SLUG && !creating} onPick={pick} />
+            </div>
+            {TEMPLATE_GROUPS.map((g) => {
+              const inGroup = list.filter((t) => t.group === g)
+              if (!inGroup.length) return null
+              return (
+                <div key={g}>
+                  <div className="fw-label" style={{ marginBottom: 7 }}>
+                    {g}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {inGroup.map((t) => (
+                      <TemplateButton key={t.id} t={t} on={t.id === selected && !creating} onPick={pick} />
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
 
-        <div className="fw-mail-pane-preview" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {error && (
-            <div
+          <div className="fw-mail-pane-preview" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {error && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 9,
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid color-mix(in oklch, var(--age-cold) 35%, transparent)',
+                  background: 'color-mix(in oklch, var(--age-cold) 8%, var(--surface-card))',
+                  color: 'var(--age-cold)',
+                  fontSize: 12.5,
+                  lineHeight: 1.5,
+                }}
+              >
+                <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <section
               style={{
+                background: 'var(--surface-card)',
+                border: '1px solid var(--border-hairline)',
+                borderTop: '3px solid var(--accent)',
+                borderRadius: 'var(--radius-lg)',
+                boxShadow: 'var(--shadow-sm)',
+                padding: 16,
                 display: 'flex',
-                alignItems: 'flex-start',
-                gap: 9,
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid color-mix(in oklch, var(--age-cold) 35%, transparent)',
-                background: 'color-mix(in oklch, var(--age-cold) 8%, var(--surface-card))',
-                color: 'var(--age-cold)',
-                fontSize: 12.5,
-                lineHeight: 1.5,
+                flexDirection: 'column',
+                gap: 14,
               }}
             >
-              <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{error}</span>
-            </div>
-          )}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink)' }}>
+                  {creating ? 'New template' : draft.label || 'Template'}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {saved && !dirty && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: 'var(--age-fresh)' }}>
+                      <CircleCheck size={13} /> Saved
+                    </span>
+                  )}
+                  {hasDefault && !creating && (
+                    <FwButton
+                      variant="ghost"
+                      size="sm"
+                      icon={<RotateCcw size={12} />}
+                      disabled={busy}
+                      onClick={() => run(() => resetTemplate(draft.id))}
+                    >
+                      Restore default
+                    </FwButton>
+                  )}
+                  {!creating && !isConfirmation && (
+                    <FwButton variant="destructive" size="sm" icon={<Trash2 size={12} />} disabled={busy} onClick={() => setConfirmArchive(true)}>
+                      Archive
+                    </FwButton>
+                  )}
+                </span>
+              </div>
 
-          <section
-            style={{
-              background: 'var(--surface-card)',
-              border: '1px solid var(--border-hairline)',
-              borderTop: '3px solid var(--accent)',
-              borderRadius: 'var(--radius-lg)',
-              boxShadow: 'var(--shadow-sm)',
-              padding: 16,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--ink)' }}>
-                {creating ? 'New template' : draft.label || 'Template'}
-              </span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {saved && !dirty && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: 'var(--age-fresh)' }}>
-                    <CircleCheck size={13} /> Saved
-                  </span>
-                )}
-                {hasDefault && !creating && (
-                  <FwButton
-                    variant="ghost"
-                    size="sm"
-                    icon={<RotateCcw size={12} />}
-                    disabled={busy}
-                    onClick={() => run(() => resetTemplate(draft.id))}
-                  >
-                    Restore default
-                  </FwButton>
-                )}
-                {!creating && !isConfirmation && (
-                  <FwButton variant="destructive" size="sm" icon={<Trash2 size={12} />} disabled={busy} onClick={() => setConfirmArchive(true)}>
-                    Archive
-                  </FwButton>
-                )}
-              </span>
-            </div>
+              {isConfirmation ? (
+                <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.55, color: 'var(--muted)' }}>{conf.blurb}</p>
+              ) : (
+                <>
+                  <div className="fw-grid-2">
+                    <Labeled label="Name">
+                      <input className="fw-field" value={draft.label} onChange={(e) => set('label', e.target.value)} placeholder="Pursue Build" />
+                    </Labeled>
+                    <Labeled label="Group">
+                      <select className="fw-field" value={draft.group} onChange={(e) => set('group', e.target.value as TemplateGroup)}>
+                        {TEMPLATE_GROUPS.map((g) => (
+                          <option key={g} value={g}>
+                            {g}
+                          </option>
+                        ))}
+                      </select>
+                    </Labeled>
+                  </div>
 
-            {isConfirmation ? (
-              <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.55, color: 'var(--muted)' }}>{conf.blurb}</p>
-            ) : (
-              <>
-                <div className="fw-grid-2">
-                  <Labeled label="Name">
-                    <input className="fw-field" value={draft.label} onChange={(e) => set('label', e.target.value)} placeholder="Pursue Build" />
+                  <Labeled label="Description" hint="Shown under the dropdown on the compose screen.">
+                    <input className="fw-field" value={draft.blurb} onChange={(e) => set('blurb', e.target.value)} />
                   </Labeled>
-                  <Labeled label="Group">
-                    <select className="fw-field" value={draft.group} onChange={(e) => set('group', e.target.value as TemplateGroup)}>
-                      {TEMPLATE_GROUPS.map((g) => (
-                        <option key={g} value={g}>
-                          {g}
+
+                  <Labeled label="Suggested status" hint="Pre-checked in the send dialog. Staff can always uncheck it.">
+                    <select
+                      className="fw-field"
+                      value={draft.suggestedStatus ?? ''}
+                      onChange={(e) => set('suggestedStatus', (e.target.value || null) as SubmissionStatus | null)}
+                    >
+                      <option value="">Leave the lead where it is</option>
+                      {STATUS_VIEWS.map((v) => (
+                        <option key={v.key} value={v.key}>
+                          Move to {v.label}
                         </option>
                       ))}
                     </select>
                   </Labeled>
-                </div>
-
-                <Labeled label="Description" hint="Shown under the dropdown on the compose screen.">
-                  <input className="fw-field" value={draft.blurb} onChange={(e) => set('blurb', e.target.value)} />
-                </Labeled>
-
-                <Labeled label="Suggested status" hint="Pre-checked in the send dialog. Staff can always uncheck it.">
-                  <select
-                    className="fw-field"
-                    value={draft.suggestedStatus ?? ''}
-                    onChange={(e) => set('suggestedStatus', (e.target.value || null) as SubmissionStatus | null)}
-                  >
-                    <option value="">Leave the lead where it is</option>
-                    {STATUS_VIEWS.map((v) => (
-                      <option key={v.key} value={v.key}>
-                        Move to {v.label}
-                      </option>
-                    ))}
-                  </select>
-                </Labeled>
-              </>
-            )}
-
-            <Labeled label="Subject">
-              <input className="fw-field" value={draft.subject} onChange={(e) => set('subject', e.target.value)} />
-            </Labeled>
-
-            {(['header', 'body', 'footer'] as const).map((k) => (
-              <Labeled
-                key={k}
-                label={k}
-                hint={
-                  isConfirmation && k === 'header'
-                    ? 'Shown above the confirm button.'
-                    : isConfirmation && k === 'body'
-                      ? 'Shown below the confirm button and the fallback link.'
-                      : undefined
-                }
-              >
-                <textarea
-                  className="fw-field"
-                  rows={k === 'body' ? 10 : 5}
-                  value={draft[k]}
-                  onChange={(e) => set(k, e.target.value)}
-                  style={{ minHeight: k === 'body' ? 200 : 110, fontSize: 13.5, lineHeight: 1.6 }}
-                />
-              </Labeled>
-            ))}
-
-            <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, color: 'var(--faint)' }}>
-              Tokens:{' '}
-              {tokenKeys.map((k) => (
-                <React.Fragment key={k}>
-                  <code>{`{{${k}}}`}</code>{' '}
-                </React.Fragment>
-              ))}
-              {isConfirmation ? (
-                <>The confirm button and its link are added for you. Leave a blank line between paragraphs.</>
-              ) : (
-                <>
-                  Put <code>[Scope and rough figures]</code> in the body to have the lead&apos;s task breakdown and
-                  totals filled in automatically.
                 </>
               )}
-            </p>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <FwButton
-                variant="primary"
-                icon={busy ? <Spinner size={13} color="#fff" /> : <Save size={14} />}
-                disabled={busy || !dirty || !draft.label.trim()}
-                onClick={() =>
-                  run(
-                    () => saveTemplate(draft, sortOrder),
-                    () => setCreating(false),
-                  )
-                }
-              >
-                {creating ? 'Create template' : 'Save changes'}
-              </FwButton>
-            </div>
-          </section>
-        </div>
+              <Labeled label="Subject">
+                <input className="fw-field" value={draft.subject} onChange={(e) => set('subject', e.target.value)} />
+              </Labeled>
 
-        <div className="fw-mail-pane-preview fw-tpl-preview" style={{ minWidth: 0 }}>
-          <section
-            style={{
-              background: 'var(--surface-card)',
-              border: '1px solid var(--border-hairline)',
-              borderRadius: 'var(--radius-lg)',
-              boxShadow: 'var(--shadow-sm)',
-              padding: 16,
-            }}
-          >
-            <div
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}
+              {(['header', 'body', 'footer'] as const).map((k) => (
+                <Labeled
+                  key={k}
+                  label={k}
+                  hint={
+                    isConfirmation && k === 'header'
+                      ? 'Shown above the confirm button.'
+                      : isConfirmation && k === 'body'
+                        ? 'Shown below the confirm button and the fallback link.'
+                        : undefined
+                  }
+                >
+                  <textarea
+                    className="fw-field"
+                    rows={k === 'body' ? 10 : 5}
+                    value={draft[k]}
+                    onChange={(e) => set(k, e.target.value)}
+                    style={{ minHeight: k === 'body' ? 200 : 110, fontSize: 13.5, lineHeight: 1.6 }}
+                  />
+                </Labeled>
+              ))}
+
+              <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, color: 'var(--faint)' }}>
+                Tokens:{' '}
+                {tokenKeys.map((k) => (
+                  <React.Fragment key={k}>
+                    <code>{`{{${k}}}`}</code>{' '}
+                  </React.Fragment>
+                ))}
+                {isConfirmation ? (
+                  <>The confirm button and its link are added for you. Leave a blank line between paragraphs.</>
+                ) : (
+                  <>
+                    Put <code>[Scope and rough figures]</code> in the body to have the lead&apos;s task breakdown and
+                    totals filled in automatically.
+                  </>
+                )}
+              </p>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <FwButton
+                  variant="primary"
+                  icon={busy ? <Spinner size={13} color="#fff" /> : <Save size={14} />}
+                  disabled={busy || !dirty || !draft.label.trim()}
+                  onClick={() =>
+                    run(
+                      () => saveTemplate(draft, sortOrder),
+                      () => setCreating(false),
+                    )
+                  }
+                >
+                  {creating ? 'Create template' : 'Save changes'}
+                </FwButton>
+              </div>
+            </section>
+          </div>
+
+          <div className="fw-mail-pane-preview fw-tpl-preview" style={{ minWidth: 0 }}>
+            <section
+              style={{
+                background: 'var(--surface-card)',
+                border: '1px solid var(--border-hairline)',
+                borderRadius: 'var(--radius-lg)',
+                boxShadow: 'var(--shadow-sm)',
+                padding: 16,
+              }}
             >
-              <span
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 15,
-                  fontWeight: 600,
-                  letterSpacing: '.04em',
-                  textTransform: 'uppercase',
-                  color: 'var(--ink)',
-                }}
+              <div
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}
               >
-                Preview
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--faint)' }}>
-                <Mail size={12} /> what the customer receives
-              </span>
-            </div>
-            <EmailPreview from={preview.from} subject={preview.subject} html={preview.html} />
-          </section>
-        </div>
-      </main>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 15,
+                    fontWeight: 600,
+                    letterSpacing: '.04em',
+                    textTransform: 'uppercase',
+                    color: 'var(--ink)',
+                  }}
+                >
+                  Preview
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--faint)' }}>
+                  <Mail size={12} /> what the customer receives
+                </span>
+              </div>
+              <EmailPreview from={preview.from} subject={preview.subject} html={preview.html} />
+            </section>
+          </div>
+        </main>
+      )}
 
       <FwDialog
         open={confirmArchive}
