@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import {
   getSubmissions,
   getDetailStagesFor,
@@ -17,6 +18,9 @@ import { isStatus, type ConsoleView, type SubmissionStatus } from '@/lib/types'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { createClient } from '@/lib/supabase/server'
 import { CallConsole } from '@/components/fw/CallConsole'
+import { cardMetadata, OG_CARDS } from '@/lib/og-cards'
+
+export const metadata: Metadata = cardMetadata(OG_CARDS.calls)
 
 const SORT_KEYS: SortKey[] = ['relevance', 'received', 'name', 'vehicle', 'distance']
 const SORT_DIRS: SortDir[] = ['asc', 'desc']

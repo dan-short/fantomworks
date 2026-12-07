@@ -1,5 +1,22 @@
+import type { Metadata } from 'next'
 import { DEFAULT_LANDING, safeNext } from '@/lib/auth-redirect'
+import { cardForPath, cardMetadata, OG_CARDS, OG_SIZE } from '@/lib/og-cards'
 import { LoginForm } from './login-form'
+
+export async function generateMetadata(props: PageProps<'/login'>): Promise<Metadata> {
+  const { next } = await props.searchParams
+  const target = safeNext(typeof next === 'string' ? next : '')
+  const targetCard = target ? cardForPath(target) : null
+  const card = targetCard ?? OG_CARDS.signIn
+  const url = targetCard && target ? `${target.split(/[?#]/)[0]}/opengraph-image` : '/opengraph-image'
+  const images = [{ url, ...OG_SIZE, alt: card.pageTitle }]
+  const metadata = cardMetadata(card)
+  return {
+    ...metadata,
+    openGraph: { ...metadata.openGraph, images },
+    twitter: { ...metadata.twitter, images },
+  }
+}
 
 export default async function LoginPage(props: PageProps<'/login'>) {
   const { next } = await props.searchParams

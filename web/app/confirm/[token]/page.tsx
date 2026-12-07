@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 import { CircleCheck, CircleAlert } from 'lucide-react'
 import { lookupConfirmation } from '@/lib/confirmations'
 import { shopPhone, mailReplyTo } from '@/lib/email/config'
+import { cardMetadata, OG_CARDS } from '@/lib/og-cards'
 import { confirmSubmission } from './actions'
 
 export const metadata: Metadata = {
-  title: 'Confirm your submission — FantomWorks',
+  ...cardMetadata(OG_CARDS.confirm),
   robots: { index: false, follow: false },
 }
 

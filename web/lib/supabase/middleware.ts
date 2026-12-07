@@ -16,6 +16,7 @@ function isPublicPath(path: string) {
     path.startsWith('/auth') ||
     path.startsWith('/submit') ||
     path.startsWith('/confirm') ||
+    path.endsWith('/opengraph-image') ||
     path === '/manifest.webmanifest' ||
     path === '/sw.js'
   )

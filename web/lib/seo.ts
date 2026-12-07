@@ -2,6 +2,8 @@ export const SITE_ORIGIN = 'https://submit.fantomworks.com'
 
 export const SUBMIT_URL = `${SITE_ORIGIN}/`
 
+export const LOG_ORIGIN = 'https://log.fantomworks.com'
+
 export const MAIN_SITE_ORIGIN = 'https://fantomworks.com'
 
 export const ORGANIZATION_ID = `${MAIN_SITE_ORIGIN}/#organization`
