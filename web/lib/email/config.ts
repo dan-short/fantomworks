@@ -3,6 +3,10 @@ export const mailReplyTo = process.env.MAIL_REPLY_TO ?? 'webmaster@fantomworks.c
 
 export const staffMailFrom = process.env.MAIL_FROM_STAFF ?? 'Dan Short <drs@fantomworks.com>'
 export const staffMailReplyTo = process.env.MAIL_REPLY_TO_STAFF ?? 'drs@fantomworks.com'
+export const staffMailBcc = (process.env.MAIL_BCC_STAFF ?? 'trim@fantomworks.com')
+  .split(',')
+  .map((a) => a.trim())
+  .filter(Boolean)
 
 export const shopPhone = '(757) 216-1745'
 

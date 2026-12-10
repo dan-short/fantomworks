@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { devStore } from '@/lib/data'
 import { isStatus, type SubmissionStatus } from '@/lib/types'
 import { createResendClient } from '@/lib/email/client'
-import { isEmailConfigured, staffMailFrom, staffMailReplyTo } from '@/lib/email/config'
+import { isEmailConfigured, staffMailBcc, staffMailFrom, staffMailReplyTo } from '@/lib/email/config'
 import { composeHtml, composeText, isSendable, type EmailParts } from '@/lib/email/compose'
 
 export type SendLeadEmailInput = EmailParts & {
@@ -72,6 +72,7 @@ export async function sendLeadEmail(input: SendLeadEmailInput): Promise<SendResu
   const { data, error } = await createResendClient().emails.send({
     from: staffMailFrom,
     to: [to],
+    ...(staffMailBcc.length ? { bcc: staffMailBcc } : {}),
     replyTo: staffMailReplyTo,
     subject: parts.subject,
     html: composeHtml(parts),
